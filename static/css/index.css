@@ -269,12 +269,21 @@ h3 {
 .authors {
   display: flex;
   max-width: 930px;
-  margin: 0 auto 1.65rem;
+  margin: 0 auto 0.75rem;
   flex-wrap: wrap;
   justify-content: center;
   column-gap: 1.3rem;
   row-gap: 0.4rem;
   font-size: 1.08rem;
+}
+
+.venue {
+  margin: 0 auto 1.65rem;
+  color: var(--blue);
+  font-family: "DM Sans", "Inter", sans-serif;
+  font-size: 1.18rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .authors a {
