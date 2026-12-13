@@ -38,6 +38,7 @@
         <span class="sr-only">Toggle navigation</span>
       </button>
       <div class="nav-links" id="nav-links">
+        <a href="#overview">Overview</a>
         <a href="#method">Method</a>
         <a href="#results">Results</a>
         <a href="#videos">Videos</a>
@@ -119,6 +120,29 @@
         <div class="abstract-copy">
           <p>Online novel view synthesis requires a model to reconstruct a scene causally from a stream of observations while keeping it renderable at every moment. We present <strong>ReCoSplat</strong>, an online feed-forward Gaussian Splatting model supporting both posed and unposed inputs, with or without camera intrinsics. While assembling local Gaussians with camera poses scales better than canonical-space prediction, stable training requires ground-truth poses, creating a distribution mismatch when predicted poses are used at inference. To address this, we introduce a Render-and-Compare module that renders the accumulated scene from the viewpoint of the incoming observation and compares the render with the observation to produce a stable conditioning signal. For long sequences, a hybrid KV-cache compression strategy combines early-layer truncation with chunk-level selective retention, reducing the KV cache by more than 90% for streams of 100 or more frames.</p>
         </div>
+      </div>
+    </section>
+
+    <section class="section section-compact explainer-section" id="overview" aria-labelledby="overview-heading">
+      <div class="content-shell">
+        <div class="section-heading centered">
+          <p class="eyebrow">Video overview</p>
+          <h2 id="overview-heading">Explainer video</h2>
+          <p>A narrated walkthrough of Render-and-Compare conditioning, hybrid KV-cache compression, and online results.</p>
+        </div>
+        <figure class="explainer-figure">
+          <video class="explainer-video" id="explainer-video" controls playsinline preload="metadata"
+                 width="1920" height="1080" poster="./static/images/recosplat-explainer-poster.jpg"
+                 aria-label="ReCoSplat narrated explainer video"
+                 aria-describedby="explainer-caption">
+            <source src="./static/videos/recosplat-explainer.mp4" type="video/mp4">
+            <track kind="captions" src="./static/videos/recosplat-explainer.vtt" srclang="en" label="English">
+            <a href="./static/videos/recosplat-explainer.mp4">Download the explainer video.</a>
+          </video>
+          <figcaption class="demo-caption" id="explainer-caption">
+            Narrated overview with English captions (1:43). Reconstructions from the 224 × 224 model are rendered at 512 × 512 for illustration.
+          </figcaption>
+        </figure>
       </div>
     </section>
 

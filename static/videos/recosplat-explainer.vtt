@@ -1,0 +1,118 @@
+WEBVTT
+
+1
+00:00:00.533 --> 00:00:04.998
+ReCoSplat reconstructs a renderable 3D scene
+causally as images stream in—
+
+2
+00:00:05.295 --> 00:00:08.344
+supporting both posed and unposed inputs in real time.
+
+3
+00:00:09.343 --> 00:00:11.582
+Offline models wait for every frame.
+
+4
+00:00:11.843 --> 00:00:16.110
+Online methods predict local Gaussians per chunk
+and merge them into a shared scene
+
+5
+00:00:16.140 --> 00:00:18.284
+using a camera pose—the assembly pose.
+
+6
+00:00:18.545 --> 00:00:21.237
+Training uses ground-truth poses for stability,
+
+7
+00:00:21.569 --> 00:00:24.951
+while unposed inference switches
+to noisy predicted poses,
+
+8
+00:00:25.224 --> 00:00:27.272
+shifting new Gaussians off-register.
+
+9
+00:00:27.876 --> 00:00:32.520
+To bridge this mismatch,
+ReCoSplat introduces Render-and-Compare.
+
+10
+00:00:32.781 --> 00:00:35.287
+For each chunk, we render the accumulated scene—
+
+11
+00:00:35.317 --> 00:00:38.996
+both color and learned features—
+from that same assembly pose.
+
+12
+00:00:39.257 --> 00:00:44.996
+Comparing this render against the incoming observed frame
+exposes pose and geometry errors directly,
+
+13
+00:00:45.340 --> 00:00:47.889
+letting the Gaussian head compensate before merging.
+
+14
+00:00:48.555 --> 00:00:51.989
+To scale to long streams,
+our hybrid KV-cache compression
+
+15
+00:00:52.019 --> 00:00:55.615
+omits early-layer history
+and keeps only key chunk tokens—
+
+16
+00:00:56.079 --> 00:01:00.889
+reducing cache size over 90%
+while keeping memory under 12 GiB.
+
+17
+00:01:01.512 --> 00:01:06.458
+One unified model handles unposed,
+calibrated, and fully posed streams
+
+18
+00:01:06.488 --> 00:01:08.549
+across indoor and outdoor scenes.
+
+19
+00:01:09.467 --> 00:01:13.634
+Compared to prior online methods—
+and ablations without Render-and-Compare—
+
+20
+00:01:14.145 --> 00:01:18.730
+ReCoSplat reduces ghosting and reconstructs
+sharper geometry with fewer floaters,
+
+21
+00:01:19.026 --> 00:01:20.658
+even on unseen datasets.
+
+22
+00:01:21.298 --> 00:01:27.251
+Across five benchmarks, ReCoSplat leads online baselines
+in novel view synthesis and pose estimation—
+
+23
+00:01:27.548 --> 00:01:30.858
+even matching or surpassing offline YoNoSplat when posed—
+
+24
+00:01:31.107 --> 00:01:33.287
+while averaging 45 FPS.
+
+25
+00:01:33.955 --> 00:01:37.801
+ReCoSplat: real-time online 3D reconstruction.
+
+26
+00:01:38.050 --> 00:01:40.813
+Code and pretrained models are available now.

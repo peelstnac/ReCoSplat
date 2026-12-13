@@ -486,6 +486,28 @@ h3 {
   text-align: center;
 }
 
+.explainer-section {
+  padding-top: 0;
+}
+
+.explainer-section .section-heading {
+  margin-bottom: 2.2rem;
+}
+
+.explainer-figure {
+  margin: 0;
+}
+
+.explainer-video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #f7fafb;
+  box-shadow: var(--shadow-sm);
+}
+
 .abstract-layout > .eyebrow {
   padding-top: 0.32rem;
 }
@@ -1080,6 +1102,10 @@ h3 {
   .abstract-layout {
     gap: 0.55rem;
     grid-template-columns: 1fr;
+  }
+
+  .explainer-video {
+    border-radius: var(--radius-sm);
   }
 
   .video-grid {
