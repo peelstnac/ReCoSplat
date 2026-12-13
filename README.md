@@ -5,6 +5,10 @@
 # ReCoSplat: Online Feed-Forward Gaussian Splatting via Render-and-Compare
 
 <p align="center">
+  <strong>3DV 2027</strong>
+</p>
+
+<p align="center">
   <a href="https://arxiv.org/abs/2603.09968">Paper</a> ·
   <a href="https://freemancheng.com/ReCoSplat/">Project Page</a> ·
   <a href="https://huggingface.co/chfrn/ReCoSplat">Model</a>
@@ -234,11 +238,11 @@ We thank the authors for making their work available.
 If you find ReCoSplat useful, please cite:
 
 ```bibtex
-@article{cheng2026recosplat,
-  title   = {ReCoSplat: Online Feed-Forward Gaussian Splatting via Render-and-Compare},
-  author  = {Cheng, Freeman and Ye, Botao and Li, Xueting and You, Junqi and
-             Zhan, Fangneng and Yang, Ming-Hsuan},
-  journal = {arXiv preprint arXiv:2603.09968},
-  year    = {2026}
+@inproceedings{cheng2027recosplat,
+  title     = {ReCoSplat: Online Feed-Forward Gaussian Splatting via Render-and-Compare},
+  author    = {Cheng, Freeman and Ye, Botao and Li, Xueting and You, Junqi and
+               Zhan, Fangneng and Yang, Ming-Hsuan},
+  booktitle = {International Conference on 3D Vision (3DV)},
+  year      = {2027}
 }
 ```
