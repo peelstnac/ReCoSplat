@@ -78,13 +78,17 @@ function renderResultsTable(setting) {
   const description = document.querySelector("#results-setting-description");
   const data = resultData[setting];
   const ranks = metricRanks(data.rows);
-  const groupHeaders = resultViews.map((view) => `<th colspan="3" scope="colgroup">${view} views</th>`).join("");
-  const metricHeaders = resultViews.flatMap(() => resultMetrics.map((metric) => `<th scope="col">${metric.label}</th>`)).join("");
+  const groupHeaders = resultViews.map((view) => `<th class="group-header" colspan="3" scope="colgroup"><span class="cmidrule">${view} views</span></th>`).join("");
+  const metricHeaders = resultViews.flatMap(() => resultMetrics.map((metric, metricIdx) => `<th scope="col"${metricIdx === 0 ? ' class="group-start"' : ""}>${metric.label}</th>`)).join("");
+  let onlineDividerAdded = false;
   const rows = data.rows.map((row) => {
-    const rowClass = [row.offline ? "offline" : "", row.ours ? "ours" : ""].filter(Boolean).join(" ");
+    const firstOnline = !row.offline && !onlineDividerAdded;
+    if (firstOnline) onlineDividerAdded = true;
+    const rowClass = [row.offline ? "offline" : "", firstOnline ? "first-online" : "", row.ours ? "ours" : ""].filter(Boolean).join(" ");
     const cells = row.values.map((value, column) => {
+      const groupClass = column % 3 === 0 ? "group-start" : "";
       if (value === null) {
-        return '<td><abbr title="Not evaluated at the method\'s training resolution">N/A†</abbr></td>';
+        return `<td${groupClass ? ` class="${groupClass}"` : ""}><abbr title="Not evaluated at the method's training resolution">N/A†</abbr></td>`;
       }
       let rankClass = "";
       if (!row.offline && value === ranks[column].best) {
@@ -92,13 +96,15 @@ function renderResultsTable(setting) {
       } else if (!row.offline && value === ranks[column].second) {
         rankClass = "metric-second";
       }
-      return `<td class="${rankClass}">${value.toFixed(3)}</td>`;
+      const cellClass = [groupClass, rankClass].filter(Boolean).join(" ");
+      return `<td${cellClass ? ` class="${cellClass}"` : ""}>${value.toFixed(3)}</td>`;
     }).join("");
-    return `<tr class="${rowClass}"><td class="method-cell">${row.name}</td>${cells}</tr>`;
+    const offlineTag = row.offline ? '<span class="row-tag"> (offline)</span>' : "";
+    return `<tr class="${rowClass}"><td class="method-cell">${row.name}${offlineTag}</td>${cells}</tr>`;
   }).join("");
 
   target.innerHTML = `
-    <table class="results-table">
+    <table class="booktabs-table">
       <caption class="sr-only">Novel view synthesis results on DL3DV for ${setting.replaceAll("-", " ")}</caption>
       <thead>
         <tr><th class="method-cell" rowspan="2" scope="col">Method</th>${groupHeaders}</tr>
@@ -110,59 +116,110 @@ function renderResultsTable(setting) {
 }
 
 let videoObserver;
+let videoVisibilityHandler;
+let videoMotionHandler;
 
 function renderVideos(setting) {
   const target = document.querySelector("#video-grid");
-  if (videoObserver) {
-    videoObserver.disconnect();
-  }
+  if (videoObserver) videoObserver.disconnect();
+  if (videoVisibilityHandler) document.removeEventListener("visibilitychange", videoVisibilityHandler);
+  if (videoMotionHandler) window.matchMedia("(prefers-reduced-motion: reduce)").removeEventListener("change", videoMotionHandler);
   target.querySelectorAll("video").forEach((video) => video.pause());
 
-  const cards = [];
+  const tiles = [];
   for (let scene = 0; scene < 2; scene += 1) {
     for (const view of videoViews) {
       const filename = videoFiles[setting][view][scene];
       const source = `./static/videos/results/${setting}/${view}v/${filename}.mp4`;
-      cards.push(`
-        <article class="video-card paused">
-          <video muted loop playsinline preload="metadata" aria-label="Scene ${scene + 1}, ${view}-view novel-view rendering">
-            <source src="${source}" type="video/mp4">
-          </video>
-          <span class="video-state" aria-hidden="true">▶</span>
-          <div class="video-caption"><strong>${view} views</strong><span>Scene ${scene + 1}</span></div>
-        </article>`);
+      tiles.push(`
+        <figure class="video-tile paused">
+          <div class="video-frame" role="button" tabindex="0" aria-pressed="false" aria-label="Play Scene ${scene + 1}, ${view}-view novel-view rendering">
+            <video muted loop playsinline preload="metadata" aria-label="Scene ${scene + 1}, ${view}-view novel-view rendering">
+              <source src="${source}" type="video/mp4">
+            </video>
+            <span class="video-state" aria-hidden="true">▶</span>
+          </div>
+          <figcaption class="video-caption"><strong>${view} views</strong><span>Scene ${scene + 1}</span></figcaption>
+        </figure>`);
     }
   }
-  target.innerHTML = cards.join("");
+  target.innerHTML = tiles.join("");
 
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   videoObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       const video = entry.target;
-      const card = video.closest(".video-card");
-      if (entry.isIntersecting && !reduceMotion && video.dataset.userPaused !== "true") {
-        video.play().then(() => card.classList.remove("paused")).catch(() => card.classList.add("paused"));
+      const tile = video.closest(".video-tile");
+      const frame = video.closest(".video-frame");
+      if (entry.isIntersecting && !document.hidden && !reduceMotion.matches && video.dataset.userPaused !== "true") {
+        video.play().then(() => {
+          tile.classList.remove("paused");
+          frame.setAttribute("aria-pressed", "true");
+          frame.setAttribute("aria-label", frame.dataset.pauseLabel);
+        }).catch(() => tile.classList.add("paused"));
       } else {
         video.pause();
-        card.classList.add("paused");
+        tile.classList.add("paused");
+        frame.setAttribute("aria-pressed", "false");
+        frame.setAttribute("aria-label", frame.dataset.playLabel);
       }
     });
   }, { threshold: 0.35 });
 
-  target.querySelectorAll("video").forEach((video) => {
-    const card = video.closest(".video-card");
-    video.addEventListener("click", () => {
+  target.querySelectorAll(".video-frame").forEach((frame) => {
+    const video = frame.querySelector("video");
+    const baseLabel = video.getAttribute("aria-label");
+    frame.dataset.playLabel = `Play ${baseLabel}`;
+    frame.dataset.pauseLabel = `Pause ${baseLabel}`;
+    const setPaused = (paused) => {
+      frame.closest(".video-tile").classList.toggle("paused", paused);
+      frame.setAttribute("aria-pressed", String(!paused));
+      frame.setAttribute("aria-label", paused ? frame.dataset.playLabel : frame.dataset.pauseLabel);
+    };
+    const togglePlayback = () => {
       if (video.paused) {
         video.dataset.userPaused = "false";
-        video.play().then(() => card.classList.remove("paused")).catch(() => {});
+        video.play().then(() => setPaused(false)).catch(() => setPaused(true));
       } else {
         video.dataset.userPaused = "true";
         video.pause();
-        card.classList.add("paused");
+        setPaused(true);
+      }
+    };
+    frame.addEventListener("click", togglePlayback);
+    frame.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        togglePlayback();
       }
     });
+    video.addEventListener("loadedmetadata", () => {
+      if (video.paused && video.readyState < 2 && video.currentTime === 0) {
+        video.currentTime = 0.001;
+      }
+    }, { once: true });
     videoObserver.observe(video);
   });
+
+  const refreshAutoplay = () => {
+    target.querySelectorAll("video").forEach((video) => {
+      const frame = video.closest(".video-frame");
+      const tile = video.closest(".video-tile");
+      if (document.hidden || reduceMotion.matches || video.dataset.userPaused === "true") {
+        video.pause();
+        tile.classList.add("paused");
+        frame.setAttribute("aria-pressed", "false");
+        frame.setAttribute("aria-label", frame.dataset.playLabel);
+      } else {
+        videoObserver.unobserve(video);
+        videoObserver.observe(video);
+      }
+    });
+  };
+  videoVisibilityHandler = refreshAutoplay;
+  videoMotionHandler = refreshAutoplay;
+  document.addEventListener("visibilitychange", videoVisibilityHandler);
+  reduceMotion.addEventListener("change", videoMotionHandler);
 }
 
 function configureDemoVideo() {
@@ -173,8 +230,9 @@ function configureDemoVideo() {
   let visible = false;
   let userPaused = false;
   let automaticPause = false;
+  const connection = navigator.connection;
 
-  function pauseOffscreen() {
+  function pauseAutomatically() {
     if (!video.paused) {
       automaticPause = true;
       video.pause();
@@ -182,9 +240,9 @@ function configureDemoVideo() {
   }
 
   function updatePlayback() {
-    if (!visible || document.hidden) {
-      pauseOffscreen();
-    } else if (!reduceMotion.matches && !navigator.connection?.saveData && !userPaused) {
+    if (!visible || document.hidden || reduceMotion.matches || connection?.saveData || userPaused) {
+      pauseAutomatically();
+    } else {
       video.play().catch(() => {});
     }
   }
@@ -194,7 +252,6 @@ function configureDemoVideo() {
     automaticPause = false;
   });
   video.addEventListener("play", () => { userPaused = false; });
-
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting && entry.intersectionRatio >= 0.35;
@@ -203,10 +260,8 @@ function configureDemoVideo() {
     observer.observe(video);
   }
   document.addEventListener("visibilitychange", updatePlayback);
-  reduceMotion.addEventListener("change", () => {
-    if (reduceMotion.matches) pauseOffscreen();
-    else updatePlayback();
-  });
+  reduceMotion.addEventListener("change", updatePlayback);
+  connection?.addEventListener?.("change", updatePlayback);
 }
 
 function configureTabList(selector, dataAttribute, onChange) {
@@ -215,9 +270,7 @@ function configureTabList(selector, dataAttribute, onChange) {
     tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
     tab.addEventListener("click", () => activate(tab));
     tab.addEventListener("keydown", (event) => {
-      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) {
-        return;
-      }
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
       event.preventDefault();
       const offset = event.key === "ArrowRight" ? 1 : -1;
       const next = tabs[(index + offset + tabs.length) % tabs.length];
@@ -236,22 +289,50 @@ function configureTabList(selector, dataAttribute, onChange) {
   }
 }
 
-function configureNavigation() {
-  const toggle = document.querySelector(".nav-toggle");
-  const links = document.querySelector(".nav-links");
+function configureExplainer() {
+  const toggle = document.querySelector("#explainer-toggle");
+  const panel = document.querySelector("#explainer-panel");
+  const video = document.querySelector("#explainer-video");
+  const demo = document.querySelector("#reconstruction-demo");
+  let sourceAttached = false;
+
+  function openPanel(scroll = false) {
+    if (demo && !demo.paused) demo.pause();
+    panel.hidden = false;
+    toggle.setAttribute("aria-expanded", "true");
+    if (!sourceAttached) {
+      video.preload = "metadata";
+      video.poster = video.dataset.poster;
+      const source = document.createElement("source");
+      source.src = video.dataset.src;
+      source.type = "video/mp4";
+      video.prepend(source);
+      video.load();
+      sourceAttached = true;
+    }
+    if (scroll) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function closePanel(returnFocus = false) {
+    video.pause();
+    panel.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    if (returnFocus) toggle.focus();
+  }
+
   toggle.addEventListener("click", () => {
-    const open = toggle.getAttribute("aria-expanded") !== "true";
-    toggle.setAttribute("aria-expanded", String(open));
-    links.classList.toggle("open", open);
-    document.body.classList.toggle("nav-open", open);
+    if (panel.hidden) openPanel();
+    else closePanel();
   });
-  links.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      toggle.setAttribute("aria-expanded", "false");
-      links.classList.remove("open");
-      document.body.classList.remove("nav-open");
-    });
+  panel.querySelector("[data-close-explainer]").addEventListener("click", () => closePanel(true));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !panel.hidden) closePanel(true);
   });
+  const syncLegacyHash = () => {
+    if (window.location.hash === "#overview") openPanel(true);
+  };
+  window.addEventListener("hashchange", syncLegacyHash);
+  if (window.location.hash === "#overview") openPanel(true);
 }
 
 function configureCitationCopy() {
@@ -263,21 +344,22 @@ function configureCitationCopy() {
     } catch (error) {
       const field = document.createElement("textarea");
       field.value = citation;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
       document.body.append(field);
       field.select();
       document.execCommand("copy");
       field.remove();
     }
     button.textContent = "Copied";
-    window.setTimeout(() => {
-      button.textContent = "Copy BibTeX";
-    }, 1800);
+    window.setTimeout(() => { button.textContent = "Copy"; }, 1800);
   });
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  configureNavigation();
   configureDemoVideo();
+  configureExplainer();
   renderResultsTable("unposed-uncalibrated");
   renderVideos("unposed_uncalib");
   configureTabList(".results-tabs", "data-result-setting", renderResultsTable);
